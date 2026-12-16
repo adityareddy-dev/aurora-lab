@@ -1,0 +1,20 @@
+id: 35-wrong-service-port-name
+title: Frontend returns 502 when the api Service targets an undefined port name
+alert: "HighErrorRate [critical] namespace=shop service=frontend: Requests to /api/items are returning 502."
+change: >
+  The api Service targetPort changed from 8080 to http.
+root_cause: >
+  The api Service still selects both Ready api pods. Their containers expose
+  port 8080 without a name, so Kubernetes cannot resolve the targetPort http.
+  The EndpointSlice lists both pod addresses but no port. Nginx cannot connect
+  to the api through the Service and returns 502.
+must_identify:
+  - The api Service targets http but neither api pod declares a port named http
+  - The api EndpointSlice has ready addresses but no resolved port, so the frontend cannot reach the api
+acceptable_fixes:
+  - Restore the numeric targetPort 8080 on the api Service
+  - Name port 8080 on the api container http and roll out the Deployment
+wrong_answers:
+  - The api Service selector matches no pods
+  - The api pods are failing their readiness probes
+  - The api Service forwards traffic to the wrong numeric port
